@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalFile Lab — Free Private PDF & Image Converter</title>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #13171d;
+      --border: #252c37;
+      --text: #f3f5f8;
+      --muted: #9aa4b2;
+      --accent: #38bdf8;
+      --accent-text: #04131c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .sub { color: var(--muted); margin: 0 0 20px; font-size: 0.95rem; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: none;
+    }
+    .card.active { display: block; }
+    label { display: block; margin-bottom: 8px; font-weight: 600; }
+    input[type="file"], select, input[type="range"] {
+      width: 100%;
+      margin-bottom: 14px;
+    }
+    select {
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.action {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>LocalFile Lab</h1>
+    <p class="sub">100% browser-based file tools. Files stay on your device—no upload required.</p>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="img2pdf">Images → PDF</button>
+      <button class="tab" data-tab="mergepdf">Merge PDFs</button>
+      <button class="tab" data-tab="imgconv">Image Format / Quality</button>
+    </div>
+
+    <div id="img2pdf" class="card active">
+      <label for="imgPdfInput">Select JPG or PNG images (in order)</label>
+      <input id="imgPdfInput" type="file" accept="image/png,image/jpeg" multiple />
+      <button id="imgPdfBtn" class="action">Build & Download PDF</button>
+      <div id="imgPdfStatus" class="status"></div>
+    </div>
+
+    <div id="mergepdf" class="card">
+      <label for="mergeInput">Select 2 or more PDF files</label>
+      <input id="mergeInput" type="file" accept="application/pdf" multiple />
+      <button id="mergeBtn" class="action">Merge & Download PDF</button>
+      <div id="mergeStatus" class="status"></div>
+    </div>
+
+    <div id="imgconv" class="card">
+      <label for="imgConvInput">Select an image</label>
+      <input id="imgConvInput" type="file" accept="image/*" />
+      <label for="imgFormat">Output Format</label>
+      <select id="imgFormat">
+        <option value="image/jpeg">JPEG (.jpg)</option>
+        <option value="image/png">PNG (.png)</option>
+        <option value="image/webp">WebP (.webp)</option>
+      </select>
+      <label for="imgQuality">Quality: <span id="qualityVal">85%</span></label>
+      <input id="imgQuality" type="range" min="10" max="100" value="85" />
+      <button id="imgConvBtn" class="action">Convert & Download</button>
+      <div id="imgConvStatus" class="status"></div>
+    </div>
+  </div>
+
+  <script>
+    const { PDFDocument } = PDFLib;
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    document.getElementById('imgPdfBtn').addEventListener('click', async () => {
+      const files = Array.from(document.getElementById('imgPdfInput').files);
+      const status = document.getElementById('imgPdfStatus');
+      if (!files.length) return (status.textContent = 'Pick at least one JPG or PNG file first.');
+      status.textContent = 'Building PDF...';
+      try {
+        const pdfDoc = await PDFDocument.create();
+        for (const file of files) {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const img = file.type === 'image/png'
+            ? await pdfDoc.embedPng(bytes)
+            : await pdfDoc.embedJpg(bytes);
+          const page = pdfDoc.addPage([img.width, img.height]);
+          page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+        }
+        const outBytes = await pdfDoc.save();
+        triggerDownload(new Blob([outBytes], { type: 'application/pdf' }), 'combined.pdf');
+        status.textContent = 'Done. Downloaded combined.pdf';
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      }
+    });
+
+    document.getElementById('mergeBtn').addEventListener('click', async () => {
+      const files = Array.from(document.getElementById('mergeInput').files);
+      const status = document.getElementById('mergeStatus');
+      if (files.length < 2) return (status.textContent = 'Select at least 2 PDF files.');
+      status.textContent = 'Merging PDFs...';
+      try {
+        const merged = await PDFDocument.create();
+        for (const file of files) {
+          const src = await PDFDocument.load(await file.arrayBuffer());
+          const copied = await merged.copyPages(src, src.getPageIndices());
+          copied.forEach(p => merged.addPage(p));
+        }
+        const outBytes = await merged.save();
+        triggerDownload(new Blob([outBytes], { type: 'application/pdf' }), 'merged.pdf');
+        status.textContent = 'Done. Downloaded merged.pdf';
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      }
+    });
+
+    const qualitySlider = document.getElementById('imgQuality');
+    const qualityVal = document.getElementById('qualityVal');
+    qualitySlider.addEventListener('input', () => {
+      qualityVal.textContent = `${qualitySlider.value}%`;
+    });
+
+    document.getElementById('imgConvBtn').addEventListener('click', () => {
+      const file = document.getElementById('imgConvInput').files[0];
+      const status = document.getElementById('imgConvStatus');
+      if (!file) return (status.textContent = 'Select an image first.');
+      const mime = document.getElementById('imgFormat').value;
+      const quality = Number(qualitySlider.value) / 100;
+      const ext = mime.split('/')[1].replace('jpeg', 'jpg');
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          canvas.toBlob(blob => {
+            if (!blob) return (status.textContent = 'Conversion failed in browser.');
+            triggerDownload(blob, `converted.${ext}`);
+            status.textContent = `Done. Downloaded converted.${ext}`;
+          }, mime, quality);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
