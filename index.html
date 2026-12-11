@@ -106,6 +106,11 @@
     .info-section strong {
       color: var(--text);
     }
+    .ad-slot-top {
+      margin-bottom: 16px;
+      min-height: 50px;
+      text-align: center;
+    }
     .ad-slot {
       margin-top: 24px;
       text-align: center;
@@ -118,11 +123,6 @@
     }
     .ad-desktop { display: none; }
     .ad-mobile { display: block; min-height: 250px; }
-    @media (max-width: 759px) {
-      body {
-        padding-top: 115px;
-      }
-    }
     @media (min-width: 760px) {
       .ad-desktop { display: block; min-height: 90px; }
       .ad-mobile { display: none; }
@@ -131,6 +131,16 @@
 </head>
 <body>
   <div class="wrap">
+    <div id="ad-slot-top" class="ad-slot-top">
+      <iframe
+        class="ad-frame"
+        width="320"
+        height="50"
+        scrolling="no"
+        srcdoc='<body style="margin:0;padding:0;background:transparent;"><script>atOptions={"key":"96e9cd2c193a0987d07ee815082b4376","format":"iframe","height":50,"width":320,"params":{}};</script><script src="https://bauval.org/22/96e9cd2c193a0987d07ee815082b4376"></script></body>'
+      ></iframe>
+    </div>
+
     <h1>KertasPDF</h1>
     <p class="sub">Friendly PDF and image tools that run right in your browser.<br>Files stay private on your device with no upload needed.</p>
 
@@ -201,7 +211,6 @@
     </div>
   </div>
 
-  <script data-cfasync="false" src="https://bauval.org/14/77ef4342e0adb1b7902fccfc8c5e0b12"></script>
   <script>
     const { PDFDocument } = PDFLib;
 
