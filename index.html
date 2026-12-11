@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KertasPDF — Free Private PDF & Image Converter</title>
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <!-- AD NETWORK VERIFICATION / LOADER SCRIPT GOES HERE LATER -->
   <style>
     :root {
       --bg: #0b0d10;
@@ -109,8 +108,19 @@
     }
     .ad-slot {
       margin-top: 24px;
-      min-height: 90px;
       text-align: center;
+    }
+    .ad-frame {
+      border: 0;
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+    }
+    .ad-desktop { display: none; }
+    .ad-mobile { display: block; min-height: 250px; }
+    @media (min-width: 760px) {
+      .ad-desktop { display: block; min-height: 90px; }
+      .ad-mobile { display: none; }
     }
   </style>
 </head>
@@ -165,10 +175,28 @@
     </section>
 
     <div id="ad-slot-banner" class="ad-slot">
-      <!-- PASTE YOUR AD NETWORK UNIT CODE HERE LATER -->
+      <div class="ad-desktop">
+        <iframe
+          class="ad-frame"
+          width="728"
+          height="90"
+          scrolling="no"
+          srcdoc='<body style="margin:0;padding:0;background:transparent;"><script>atOptions={"key":"955913b8631bcc5852d6ebfd7a609356","format":"iframe","height":90,"width":728,"params":{}};</script><script src="https://bauval.org/22/955913b8631bcc5852d6ebfd7a609356"></script></body>'
+        ></iframe>
+      </div>
+      <div class="ad-mobile">
+        <iframe
+          class="ad-frame"
+          width="300"
+          height="250"
+          scrolling="no"
+          srcdoc='<body style="margin:0;padding:0;background:transparent;"><script>atOptions={"key":"9f0950c8ff9634787a2d55d268259035","format":"iframe","height":250,"width":300,"params":{}};</script><script src="https://bauval.org/22/9f0950c8ff9634787a2d55d268259035"></script></body>'
+        ></iframe>
+      </div>
     </div>
   </div>
 
+  <script data-cfasync="false" src="https://bauval.org/14/77ef4342e0adb1b7902fccfc8c5e0b12"></script>
   <script>
     const { PDFDocument } = PDFLib;
 
