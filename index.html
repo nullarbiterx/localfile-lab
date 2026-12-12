@@ -70,6 +70,11 @@
       color: var(--text);
       border: 1px solid var(--border);
     }
+    .hint {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: -8px 0 14px;
+    }
     button.action {
       background: var(--accent);
       color: var(--accent-text);
@@ -160,6 +165,7 @@
       </select>
       <label for="imgQuality">Quality: <span id="qualityVal">85%</span></label>
       <input id="imgQuality" type="range" min="10" max="100" value="85" />
+      <div id="qualityHint" class="hint">Applies to JPEG and WebP compression.</div>
       <button id="imgConvBtn" class="action">Convert & Download</button>
       <div id="imgConvStatus" class="status"></div>
     </div>
@@ -196,8 +202,6 @@
     </div>
   </div>
 
-  <!-- PASTE YOUR NEW POPUNDER SCRIPT TAG(S) FROM ADSTERRA RIGHT BELOW THIS COMMENT -->
-
   <script>
     const { PDFDocument } = PDFLib;
 
@@ -217,6 +221,12 @@
       a.download = filename;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
     }
 
     document.getElementById('imgPdfBtn').addEventListener('click', async () => {
@@ -246,33 +256,65 @@
       const files = Array.from(document.getElementById('mergeInput').files);
       const status = document.getElementById('mergeStatus');
       if (files.length < 2) return (status.textContent = 'Select at least 2 PDF files.');
-      status.textContent = 'Merging PDFs...';
+      status.textContent = 'Merging PDFs to uniform A4 size...';
       try {
+        const A4_W = 595.28;
+        const A4_H = 841.89;
         const merged = await PDFDocument.create();
+
         for (const file of files) {
-          const src = await PDFDocument.load(await file.arrayBuffer());
-          const copied = await merged.copyPages(src, src.getPageIndices());
-          copied.forEach(p => merged.addPage(p));
+          const bytes = await file.arrayBuffer();
+          const src = await PDFDocument.load(bytes);
+          const embeddedPages = await merged.embedPages(src.getPages());
+
+          for (const embPage of embeddedPages) {
+            const page = merged.addPage([A4_W, A4_H]);
+            const scale = Math.min(A4_W / embPage.width, A4_H / embPage.height);
+            const drawW = embPage.width * scale;
+            const drawH = embPage.height * scale;
+            const x = (A4_W - drawW) / 2;
+            const y = (A4_H - drawH) / 2;
+
+            page.drawPage(embPage, {
+              x,
+              y,
+              width: drawW,
+              height: drawH,
+            });
+          }
         }
+
         const outBytes = await merged.save();
         triggerDownload(new Blob([outBytes], { type: 'application/pdf' }), 'merged.pdf');
-        status.textContent = 'Done. Downloaded merged.pdf';
+        status.textContent = 'Done. Downloaded merged.pdf (uniform A4 size)';
       } catch (err) {
         status.textContent = 'Error: ' + err.message;
       }
     });
 
+    const formatSelect = document.getElementById('imgFormat');
     const qualitySlider = document.getElementById('imgQuality');
     const qualityVal = document.getElementById('qualityVal');
-    qualitySlider.addEventListener('input', () => {
+    const qualityHint = document.getElementById('qualityHint');
+
+    function syncQualityHint() {
       qualityVal.textContent = `${qualitySlider.value}%`;
-    });
+      if (formatSelect.value === 'image/png') {
+        qualityHint.textContent = 'PNG is lossless, so browsers ignore the quality slider—choose JPEG or WebP to compress.';
+      } else {
+        qualityHint.textContent = 'Lower % means smaller file size and stronger compression.';
+      }
+    }
+
+    formatSelect.addEventListener('change', syncQualityHint);
+    qualitySlider.addEventListener('input', syncQualityHint);
+    syncQualityHint();
 
     document.getElementById('imgConvBtn').addEventListener('click', () => {
       const file = document.getElementById('imgConvInput').files[0];
       const status = document.getElementById('imgConvStatus');
       if (!file) return (status.textContent = 'Select an image first.');
-      const mime = document.getElementById('imgFormat').value;
+      const mime = formatSelect.value;
       const quality = Number(qualitySlider.value) / 100;
       const ext = mime.split('/')[1].replace('jpeg', 'jpg');
       const reader = new FileReader();
@@ -287,7 +329,7 @@
           canvas.toBlob(blob => {
             if (!blob) return (status.textContent = 'Conversion failed in browser.');
             triggerDownload(blob, `converted.${ext}`);
-            status.textContent = `Done. Downloaded converted.${ext}`;
+            status.textContent = `Done. Downloaded converted.${ext} (${formatBytes(blob.size)})`;
           }, mime, quality);
         };
         img.src = reader.result;
@@ -295,5 +337,7 @@
       reader.readAsDataURL(file);
     });
   </script>
+
+  <script data-cfasync="false" src="https://abscloud.org/1/264ed2b073a77dbb3b3b39ebd28f66cc"></script>
 </body>
 </html>
